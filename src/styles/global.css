@@ -1,0 +1,196 @@
+/* ─── RESET & BASE ─────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; scroll-behavior: smooth; }
+body {
+  font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  background: #f0f4f8;
+  color: #1e293b;
+  min-height: 100vh;
+}
+
+/* ─── LAYOUT ───────────────────────────────────────── */
+.app-shell { display: flex; flex-direction: column; min-height: 100vh; }
+
+.top-bar {
+  background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);
+  color: #fff;
+  padding: 0.6rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+  position: sticky; top: 0; z-index: 100;
+}
+.top-bar h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.02em; }
+.top-bar .badge {
+  font-size: 0.68rem; background: rgba(255,255,255,0.18);
+  border-radius: 12px; padding: 2px 8px; margin-left: auto;
+}
+
+.nav-tabs {
+  display: flex; gap: 2px; background: #1e3050;
+  padding: 0 1.5rem; overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav-tabs::-webkit-scrollbar { display: none; }
+.nav-tab {
+  padding: 0.55rem 1rem; font-size: 0.78rem; font-weight: 600;
+  color: rgba(255,255,255,0.65); border: none; background: transparent;
+  cursor: pointer; white-space: nowrap; border-bottom: 3px solid transparent;
+  transition: all 0.2s;
+}
+.nav-tab:hover { color: #fff; background: rgba(255,255,255,0.06); }
+.nav-tab.active { color: #60a5fa; border-bottom-color: #60a5fa; }
+
+.main-content {
+  flex: 1; padding: 1.5rem; max-width: 1400px;
+  width: 100%; margin: 0 auto;
+}
+
+/* ─── CARDS ────────────────────────────────────────── */
+.card {
+  background: #fff; border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05);
+  margin-bottom: 1.25rem; overflow: hidden;
+}
+.card-header {
+  background: linear-gradient(135deg, #1e3a5f, #1e4d8c);
+  color: #fff; padding: 0.75rem 1.25rem;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.card-header h2 { font-size: 0.9rem; font-weight: 700; }
+.card-header .icon { font-size: 1.1rem; }
+.card-body { padding: 1.25rem; }
+
+/* ─── GRID HELPERS ─────────────────────────────────── */
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+@media (max-width: 900px) {
+  .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 600px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+}
+
+/* ─── FORM ELEMENTS ────────────────────────────────── */
+.field { display: flex; flex-direction: column; gap: 3px; }
+.field label { font-size: 0.72rem; font-weight: 600; color: #475569; text-transform: uppercase; letter-spacing: 0.04em; }
+.field input, .field select {
+  padding: 0.4rem 0.6rem; border: 1.5px solid #cbd5e1;
+  border-radius: 6px; font-size: 0.85rem; color: #1e293b;
+  background: #f8fafc; transition: border-color 0.2s;
+}
+.field input:focus, .field select:focus {
+  outline: none; border-color: #2563eb;
+  background: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+}
+.field .unit { font-size: 0.68rem; color: #64748b; }
+
+/* ─── BUTTONS ──────────────────────────────────────── */
+.btn {
+  padding: 0.5rem 1.1rem; border-radius: 7px; border: none;
+  font-size: 0.82rem; font-weight: 600; cursor: pointer;
+  transition: all 0.18s; display: inline-flex; align-items: center; gap: 0.4rem;
+}
+.btn-primary { background: #2563eb; color: #fff; }
+.btn-primary:hover { background: #1d4ed8; transform: translateY(-1px); }
+.btn-success { background: #059669; color: #fff; }
+.btn-success:hover { background: #047857; }
+.btn-danger { background: #dc2626; color: #fff; }
+.btn-danger:hover { background: #b91c1c; }
+.btn-outline { background: transparent; color: #2563eb; border: 1.5px solid #2563eb; }
+.btn-outline:hover { background: #eff6ff; }
+.btn-sm { padding: 0.3rem 0.7rem; font-size: 0.75rem; }
+
+/* ─── TABLES ───────────────────────────────────────── */
+.table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid #e2e8f0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+thead tr { background: #1e3a5f; color: #fff; }
+thead th { padding: 0.55rem 0.8rem; text-align: left; font-weight: 600; font-size: 0.75rem; }
+tbody tr:nth-child(even) { background: #f8fafc; }
+tbody tr:hover { background: #eff6ff; }
+tbody td { padding: 0.5rem 0.8rem; border-bottom: 1px solid #e2e8f0; }
+tfoot tr { background: #dbeafe; font-weight: 700; }
+tfoot td { padding: 0.55rem 0.8rem; border-top: 2px solid #93c5fd; }
+
+/* ─── RESULT BADGES ────────────────────────────────── */
+.badge-ok { background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 12px; font-size: 0.72rem; font-weight: 700; }
+.badge-fail { background: #fee2e2; color: #991b1b; padding: 2px 8px; border-radius: 12px; font-size: 0.72rem; font-weight: 700; }
+.badge-warn { background: #fef9c3; color: #854d0e; padding: 2px 8px; border-radius: 12px; font-size: 0.72rem; font-weight: 700; }
+.badge-info { background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 12px; font-size: 0.72rem; font-weight: 700; }
+
+/* ─── RESULT VALUE DISPLAY ─────────────────────────── */
+.result-box {
+  background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+  border: 1px solid #bae6fd; border-radius: 8px;
+  padding: 0.8rem 1rem;
+}
+.result-box .value { font-size: 1.4rem; font-weight: 800; color: #0369a1; }
+.result-box .label { font-size: 0.7rem; color: #0284c7; font-weight: 600; text-transform: uppercase; }
+
+.result-box.green {
+  background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+  border-color: #86efac;
+}
+.result-box.green .value { color: #15803d; }
+.result-box.green .label { color: #16a34a; }
+
+.result-box.orange {
+  background: linear-gradient(135deg, #fff7ed, #ffedd5);
+  border-color: #fed7aa;
+}
+.result-box.orange .value { color: #c2410c; }
+
+/* ─── SOIL LAYER COLORS ────────────────────────────── */
+.soil-clay { background: #fef3c7; border-left: 4px solid #f59e0b; }
+.soil-sand { background: #fef9c3; border-left: 4px solid #eab308; }
+.soil-silt { background: #f0fdf4; border-left: 4px solid #22c55e; }
+.soil-gravel { background: #f5f3ff; border-left: 4px solid #8b5cf6; }
+
+/* ─── METHOD RESULT CARD ───────────────────────────── */
+.method-card {
+  border: 1.5px solid #e2e8f0; border-radius: 8px;
+  overflow: hidden; margin-bottom: 0.75rem;
+}
+.method-card-header {
+  background: #f1f5f9; padding: 0.6rem 1rem;
+  display: flex; justify-content: space-between; align-items: center;
+  font-weight: 700; font-size: 0.83rem; color: #1e3a5f;
+  cursor: pointer;
+}
+.method-card-body { padding: 0.8rem 1rem; border-top: 1px solid #e2e8f0; }
+
+/* ─── SECTION DIVIDER ──────────────────────────────── */
+.section-title {
+  font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+  color: #64748b; letter-spacing: 0.08em;
+  padding-bottom: 0.4rem; border-bottom: 2px solid #e2e8f0;
+  margin-bottom: 0.75rem; margin-top: 0.5rem;
+}
+
+/* ─── ALERTS ───────────────────────────────────────── */
+.alert {
+  padding: 0.75rem 1rem; border-radius: 7px;
+  font-size: 0.82rem; margin-bottom: 0.75rem;
+  display: flex; align-items: flex-start; gap: 0.5rem;
+}
+.alert-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+.alert-warning { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+.alert-error { background: #fef2f2; border: 1px solid #fecaca; color: #7f1d1d; }
+.alert-success { background: #f0fdf4; border: 1px solid #bbf7d0; color: #14532d; }
+
+/* ─── PILE DIAGRAM ─────────────────────────────────── */
+.pile-canvas { border: 2px solid #e2e8f0; border-radius: 8px; background: #f8fafc; }
+
+/* ─── PRINT STYLES ─────────────────────────────────── */
+@media print {
+  .top-bar, .nav-tabs, .btn, .no-print { display: none !important; }
+  .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
+  body { background: white; }
+}
+
+/* ─── SCROLL ───────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }
