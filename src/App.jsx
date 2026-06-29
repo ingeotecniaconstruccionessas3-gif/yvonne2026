@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import SoilProfileTab from './components/SoilProfileTab.jsx';
 import PileGeometryTab from './components/PileGeometryTab.jsx';
 import CapacityTab from './components/CapacityTab.jsx';
@@ -8,13 +8,13 @@ import SettlementsTab from './components/SettlementsTab.jsx';
 import ReportTab from './components/ReportTab.jsx';
 
 const TABS = [
-  { id: 'soil',       label: '1. Perfil Suelo',       icon: '🗺️' },
-  { id: 'pile',       label: '2. Geometría Pilote',    icon: '📐' },
-  { id: 'capacity',   label: '3. Capacidad Carga',     icon: '⚡' },
-  { id: 'group',      label: '4. Grupo Pilotes',       icon: '🔲' },
-  { id: 'slab',       label: '5. Diseño Losa',         icon: '🏗️' },
-  { id: 'settlement', label: '6. Asentamientos',       icon: '📉' },
-  { id: 'report',     label: '7. Reporte',             icon: '📄' },
+  { id: 'soil',       label: 'Perfil Suelo',       icon: '🗺️',  short: 'Suelo' },
+  { id: 'pile',       label: 'Geometría Pilote',    icon: '📐',  short: 'Pilote' },
+  { id: 'capacity',   label: 'Capacidad Carga',     icon: '⚡',  short: 'Carga' },
+  { id: 'group',      label: 'Grupo Pilotes',       icon: '🔲',  short: 'Grupo' },
+  { id: 'slab',       label: 'Diseño Losa',         icon: '🏗️',  short: 'Losa' },
+  { id: 'settlement', label: 'Asentamientos',       icon: '📉',  short: 'Asent.' },
+  { id: 'report',     label: 'Reporte',             icon: '📄',  short: 'Reporte' },
 ];
 
 const DEFAULT_LAYERS = [
@@ -99,45 +99,146 @@ const DEFAULT_PILE = {
   installationType: 'bored',
 };
 
+const STORAGE_KEY = 'losas_pilotes_proyecto';
+
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return null;
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('soil');
-  const [layers, setLayers] = useState(DEFAULT_LAYERS);
-  const [waterTable, setWaterTable] = useState(2.0);
-  const [pile, setPile] = useState(DEFAULT_PILE);
-  const [projectInfo, setProjectInfo] = useState({
-    name: 'Proyecto de ejemplo',
-    engineer: 'Ingeniero(a) de diseño',
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const saved = loadFromStorage();
+  const [layers, setLayers] = useState(saved?.layers || DEFAULT_LAYERS);
+  const [waterTable, setWaterTable] = useState(saved?.waterTable ?? 2.0);
+  const [pile, setPile] = useState(saved?.pile || DEFAULT_PILE);
+  const [projectInfo, setProjectInfo] = useState(saved?.projectInfo || {
+    name: 'Proyecto INGEOTECNIA',
+    engineer: 'Ing. Responsable',
     date: new Date().toISOString().split('T')[0],
   });
   const [showProjectInfo, setShowProjectInfo] = useState(false);
+  const [saveMsg, setSaveMsg] = useState('');
+  const fileInputRef = useRef();
+
+  // Auto-save al localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ layers, waterTable, pile, projectInfo }));
+    } catch {}
+  }, [layers, waterTable, pile, projectInfo]);
+
+  // ── Guardar como JSON ──────────────────────────────────
+  const saveToFile = () => {
+    const data = JSON.stringify({ layers, waterTable, pile, projectInfo }, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const fname = `${projectInfo.name.replace(/\s+/g, '_')}_pilotes.json`;
+    a.href = url; a.download = fname; a.click();
+    URL.revokeObjectURL(url);
+    setSaveMsg('✓ Archivo guardado');
+    setTimeout(() => setSaveMsg(''), 2500);
+  };
+
+  // ── Cargar desde JSON ──────────────────────────────────
+  const loadFromFile = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (data.layers) setLayers(data.layers);
+        if (data.waterTable !== undefined) setWaterTable(data.waterTable);
+        if (data.pile) setPile(data.pile);
+        if (data.projectInfo) setProjectInfo(data.projectInfo);
+        setSaveMsg('✓ Proyecto cargado');
+        setTimeout(() => setSaveMsg(''), 2500);
+      } catch {
+        alert('Archivo inválido');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const goTab = (id) => {
+    setActiveTab(id);
+    setMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
     <div className="app-shell">
-      {/* Top bar */}
+      {/* ── TOP BAR ───────────────────────────── */}
       <header className="top-bar">
-        <span style={{ fontSize: '1.4rem' }}>🏗️</span>
-        <h1>Calculadora Losas sobre Pilotes – NSR-10 / Braja Das</h1>
-        <span className="badge">v1.0 · Suelos Estratificados · Colombia</span>
-        <button
-          className="btn btn-outline btn-sm no-print"
-          style={{ marginLeft: '0.5rem', color: 'rgba(255,255,255,0.85)', borderColor: 'rgba(255,255,255,0.4)' }}
-          onClick={() => setShowProjectInfo(v => !v)}
-        >
-          ⚙️ Proyecto
+        <button className="hamburger no-print" onClick={() => setMenuOpen(v => !v)} aria-label="Menú">
+          {menuOpen ? '✕' : '☰'}
         </button>
+        <span style={{ fontSize: '1.2rem' }}>🏗️</span>
+        <h1>Losas sobre Pilotes · NSR-10</h1>
+        <div className="top-bar-actions no-print">
+          {saveMsg && <span style={{ fontSize: '0.75rem', color: '#86efac' }}>{saveMsg}</span>}
+          <button className="btn-icon" title="Guardar JSON" onClick={saveToFile}>💾</button>
+          <button className="btn-icon" title="Cargar JSON" onClick={() => fileInputRef.current?.click()}>📂</button>
+          <button className="btn-icon" title="Información del proyecto" onClick={() => setShowProjectInfo(v => !v)}>⚙️</button>
+          <input ref={fileInputRef} type="file" accept=".json" style={{ display: 'none' }} onChange={loadFromFile} />
+        </div>
       </header>
 
-      {/* Project info modal */}
+      {/* ── MOBILE DROPDOWN MENU ──────────────── */}
+      {menuOpen && (
+        <nav className="mobile-nav no-print">
+          {TABS.map(tab => (
+            <button
+              key={tab.id}
+              className={`mobile-nav-item ${activeTab === tab.id ? 'active' : ''}`}
+              onClick={() => goTab(tab.id)}
+            >
+              <span className="mobile-nav-icon">{tab.icon}</span>
+              <span>{tab.label}</span>
+            </button>
+          ))}
+          <div className="mobile-nav-divider" />
+          <button className="mobile-nav-item" onClick={saveToFile}>💾 Guardar como JSON</button>
+          <button className="mobile-nav-item" onClick={() => { fileInputRef.current?.click(); setMenuOpen(false); }}>
+            📂 Cargar desde archivo
+          </button>
+          <button className="mobile-nav-item" onClick={() => { setShowProjectInfo(true); setMenuOpen(false); }}>
+            ⚙️ Información del proyecto
+          </button>
+        </nav>
+      )}
+
+      {/* ── DESKTOP TABS ──────────────────────── */}
+      <nav className="nav-tabs desktop-nav no-print">
+        {TABS.map(tab => (
+          <button
+            key={tab.id}
+            className={`nav-tab ${activeTab === tab.id ? 'active' : ''}`}
+            onClick={() => goTab(tab.id)}
+          >
+            <span>{tab.icon}</span>
+            <span className="tab-label-full">&nbsp;{tab.label}</span>
+            <span className="tab-label-short">&nbsp;{tab.short}</span>
+          </button>
+        ))}
+        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4 }}>
+          {saveMsg && <span style={{ fontSize: '0.72rem', color: '#86efac' }}>{saveMsg}</span>}
+        </div>
+      </nav>
+
+      {/* ── PROJECT INFO MODAL ────────────────── */}
       {showProjectInfo && (
-        <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999
-        }} onClick={() => setShowProjectInfo(false)}>
-          <div style={{
-            background: '#fff', borderRadius: 12, padding: '1.5rem',
-            width: 360, boxShadow: '0 20px 60px rgba(0,0,0,0.3)'
-          }} onClick={e => e.stopPropagation()}>
-            <h2 style={{ marginBottom: '1rem', color: '#1e3a5f' }}>Información del Proyecto</h2>
+        <div className="modal-overlay" onClick={() => setShowProjectInfo(false)}>
+          <div className="modal-box" onClick={e => e.stopPropagation()}>
+            <h2 style={{ marginBottom: '1rem', color: '#1e3a5f' }}>📋 Información del Proyecto</h2>
             {[
               ['name', 'Nombre del proyecto'],
               ['engineer', 'Ingeniero responsable'],
@@ -148,71 +249,54 @@ export default function App() {
                   onChange={e => setProjectInfo(p => ({ ...p, [k]: e.target.value }))} />
               </div>
             ))}
-            <button className="btn btn-primary" onClick={() => setShowProjectInfo(false)}>
-              Guardar
-            </button>
+            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem' }}>
+              <button className="btn btn-primary" onClick={() => setShowProjectInfo(false)}>
+                ✓ Guardar
+              </button>
+              <button className="btn btn-outline" onClick={saveToFile}>
+                💾 Exportar JSON
+              </button>
+            </div>
+            <div className="alert alert-info" style={{ marginTop: '0.75rem', fontSize: '0.75rem' }}>
+              💡 Guarda en la carpeta <strong>INGEOTECNIA_PRO</strong> de tu Drive o en <strong>D:\INGEOTECNIA_PRO\</strong> usando el botón 💾.
+              El proyecto se guarda automáticamente en el navegador.
+            </div>
           </div>
         </div>
       )}
 
-      {/* Navigation */}
-      <nav className="nav-tabs no-print">
+      {/* ── MAIN CONTENT ──────────────────────── */}
+      <main className="main-content">
+        {activeTab === 'soil' && (
+          <SoilProfileTab layers={layers} setLayers={setLayers}
+            waterTable={waterTable} setWaterTable={setWaterTable} />
+        )}
+        {activeTab === 'pile' && <PileGeometryTab pile={pile} setPile={setPile} />}
+        {activeTab === 'capacity' && <CapacityTab layers={layers} pile={pile} waterTable={waterTable} />}
+        {activeTab === 'group' && <GroupTab layers={layers} pile={pile} waterTable={waterTable} />}
+        {activeTab === 'slab' && <SlabTab pile={pile} />}
+        {activeTab === 'settlement' && <SettlementsTab layers={layers} pile={pile} waterTable={waterTable} />}
+        {activeTab === 'report' && <ReportTab layers={layers} pile={pile} waterTable={waterTable} projectInfo={projectInfo} />}
+      </main>
+
+      {/* ── BOTTOM NAV (móvil) ────────────────── */}
+      <nav className="bottom-nav no-print">
         {TABS.map(tab => (
           <button
             key={tab.id}
-            className={`nav-tab ${activeTab === tab.id ? 'active' : ''}`}
-            onClick={() => setActiveTab(tab.id)}
+            className={`bottom-nav-item ${activeTab === tab.id ? 'active' : ''}`}
+            onClick={() => goTab(tab.id)}
           >
-            {tab.icon} {tab.label}
+            <span>{tab.icon}</span>
+            <span>{tab.short}</span>
           </button>
         ))}
       </nav>
 
-      {/* Main content */}
-      <main className="main-content">
-        {activeTab === 'soil' && (
-          <SoilProfileTab
-            layers={layers}
-            setLayers={setLayers}
-            waterTable={waterTable}
-            setWaterTable={setWaterTable}
-          />
-        )}
-        {activeTab === 'pile' && (
-          <PileGeometryTab pile={pile} setPile={setPile} />
-        )}
-        {activeTab === 'capacity' && (
-          <CapacityTab layers={layers} pile={pile} waterTable={waterTable} />
-        )}
-        {activeTab === 'group' && (
-          <GroupTab layers={layers} pile={pile} waterTable={waterTable} />
-        )}
-        {activeTab === 'slab' && (
-          <SlabTab pile={pile} />
-        )}
-        {activeTab === 'settlement' && (
-          <SettlementsTab layers={layers} pile={pile} waterTable={waterTable} />
-        )}
-        {activeTab === 'report' && (
-          <ReportTab
-            layers={layers}
-            pile={pile}
-            waterTable={waterTable}
-            projectInfo={projectInfo}
-          />
-        )}
-      </main>
-
-      {/* Footer */}
-      <footer style={{
-        background: '#1e293b', color: 'rgba(255,255,255,0.5)',
-        padding: '0.6rem 1.5rem', fontSize: '0.72rem',
-        display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap',
-      }} className="no-print">
-        <span>
-          Métodos: α (Tomlinson) · β (Burland) · λ (Vijayvergiya-Focht) · Meyerhof · Vesic · SPT · CPT
-        </span>
-        <span>NSR-10 Cap. C.21 · Braja Das 8va ed. · Colombia 2026</span>
+      {/* ── FOOTER ────────────────────────────── */}
+      <footer className="app-footer no-print">
+        <span>α · β · λ · Meyerhof · Vesic · SPT · CPT · NSR-10 B.2 · C.21</span>
+        <span>💾 {projectInfo.name}</span>
       </footer>
     </div>
   );
